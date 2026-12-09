@@ -52,7 +52,7 @@
 		<dependency>
 			<groupId>org.mssqllib.r2dbc.mssql</groupId>
 			<artifactId>r2dbc-mssql</artifactId>
-			<version>1.0.8-SNAPSHOT</version>
+			<version>1.0.8</version>
 			<exclusions>
 				<!-- Boot's Reactor BOM wins. -->
 				<exclusion>
