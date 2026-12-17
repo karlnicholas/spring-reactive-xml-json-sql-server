@@ -7,6 +7,7 @@ import io.r2dbc.pool.ConnectionPool;
 import io.r2dbc.pool.PoolMetrics;
 import io.r2dbc.spi.ConnectionFactory;
 import io.r2dbc.spi.Wrapped;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -15,7 +16,7 @@ import reactor.core.publisher.Mono;
 
 /**
  * Lightweight runtime probes for database identity, SQL Server version,
- * {@code dbo.documents.json_payload} column type, and R2DBC pool state.
+ * {@code dbo.documents.json_payload} column type, TLS configuration, and R2DBC pool state.
  */
 @RestController
 @RequestMapping("/diagnostics")
@@ -23,10 +24,18 @@ public class DiagnosticsController {
 
 	private final DatabaseClient databaseClient;
 	private final ConnectionFactory connectionFactory;
+	private final R2dbcPerformanceMonitor performanceMonitor;
+	private final boolean encrypt;
 
-	public DiagnosticsController(DatabaseClient databaseClient, ConnectionFactory connectionFactory) {
+	public DiagnosticsController(
+			DatabaseClient databaseClient,
+			ConnectionFactory connectionFactory,
+			R2dbcPerformanceMonitor performanceMonitor,
+			@Value("${app.db.encrypt:true}") boolean encrypt) {
 		this.databaseClient = databaseClient;
 		this.connectionFactory = connectionFactory;
+		this.performanceMonitor = performanceMonitor;
+		this.encrypt = encrypt;
 	}
 
 	@GetMapping("/db")
@@ -46,12 +55,15 @@ public class DiagnosticsController {
 			.map(row -> {
 				Map<String, Object> body = new LinkedHashMap<>();
 				body.put("authMode", "SqlPassword");
+				body.put("encrypt", encrypt);
 				body.put("principal", row.get("principal", String.class));
 				body.put("databaseName", row.get("databaseName", String.class));
 				body.put("spid", row.get("spid", Integer.class));
 				body.put("productMajorVersion", row.get("productMajorVersion", Integer.class));
 				body.put("jsonColumnType", row.get("jsonColumnType", String.class));
 				body.put("serverVersion", firstLine(row.get("serverVersion", String.class)));
+				body.put("virtualThread", Thread.currentThread().isVirtual());
+				body.put("javaVersion", Runtime.version().toString());
 				return body;
 			})
 			.one();
@@ -63,11 +75,18 @@ public class DiagnosticsController {
 		Map<String, Object> body = new LinkedHashMap<>();
 		if (pool == null) {
 			body.put("pooled", false);
+			body.put("virtualThread", Thread.currentThread().isVirtual());
 			return Mono.just(body);
 		}
 		body.put("pooled", true);
 		pool.getMetrics().ifPresent(metrics -> addMetrics(body, metrics));
+		body.put("virtualThread", Thread.currentThread().isVirtual());
 		return Mono.just(body);
+	}
+
+	@GetMapping("/performance")
+	public Mono<Map<String, Object>> performance() {
+		return Mono.just(performanceMonitor.snapshot());
 	}
 
 	private static void addMetrics(Map<String, Object> body, PoolMetrics metrics) {

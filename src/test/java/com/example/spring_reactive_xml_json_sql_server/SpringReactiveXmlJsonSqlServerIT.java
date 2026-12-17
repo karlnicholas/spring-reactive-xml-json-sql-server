@@ -203,9 +203,11 @@ class SpringReactiveXmlJsonSqlServerIT {
 			.expectStatus().isOk()
 			.expectBody()
 			.jsonPath("$.authMode").isEqualTo("SqlPassword")
+			.jsonPath("$.encrypt").isEqualTo(true)
 			.jsonPath("$.productMajorVersion").value(v -> assertThat(((Number) v).intValue()).isGreaterThanOrEqualTo(17))
 			.jsonPath("$.jsonColumnType").isEqualTo("json")
-			.jsonPath("$.spid").isNumber();
+			.jsonPath("$.spid").isNumber()
+			.jsonPath("$.virtualThread").isEqualTo(false);
 
 		client.get()
 			.uri("/diagnostics/pool")
@@ -213,7 +215,21 @@ class SpringReactiveXmlJsonSqlServerIT {
 			.expectStatus().isOk()
 			.expectBody()
 			.jsonPath("$.pooled").isEqualTo(true)
-			.jsonPath("$.maxAllocatedSize").isEqualTo(4);
+			.jsonPath("$.maxAllocatedSize").isEqualTo(32)
+			.jsonPath("$.virtualThread").isEqualTo(false);
+
+		client.get()
+			.uri("/diagnostics/performance")
+			.exchange()
+			.expectStatus().isOk()
+			.expectBody()
+			.jsonPath("$.enabled").isEqualTo(true)
+			.jsonPath("$.activities.STATEMENT_EXECUTE.count").isNumber();
+
+		client.get()
+			.uri("/actuator/metrics/r2dbc.mssql.statement.execute")
+			.exchange()
+			.expectStatus().isOk();
 	}
 
 	private static String buildLargeXml(int items) {

@@ -8,8 +8,8 @@ import org.testcontainers.utility.DockerImageName;
 
 /**
  * Starts a local SQL Server 2025 Docker container via Testcontainers and wires both
- * {@code spring.r2dbc.*} (with {@code trustServerCertificate=true}) and {@code spring.flyway.*}
- * to it. Used by both {@link TestSpringReactiveXmlJsonSqlServerApplication}
+ * {@code spring.r2dbc.*} (with {@code encrypt=true&trustServerCertificate=true}) and
+ * {@code spring.flyway.*} to it. Used by both {@link TestSpringReactiveXmlJsonSqlServerApplication}
  * ({@code mvnw spring-boot:test-run}) and {@link SpringReactiveXmlJsonSqlServerIT}.
  */
 @TestConfiguration(proxyBeanMethods = false)
@@ -26,7 +26,7 @@ class TestcontainersConfiguration {
 	DynamicPropertyRegistrar sqlServerProperties(MSSQLServerContainer<?> sqlServer) {
 		return registry -> {
 			registry.add("spring.r2dbc.url", () -> String.format(
-					"r2dbc:mssql://%s:%d/master?trustServerCertificate=true",
+					"r2dbc:mssql://%s:%d/master?encrypt=true&trustServerCertificate=true",
 					sqlServer.getHost(),
 					sqlServer.getMappedPort(MSSQLServerContainer.MS_SQL_SERVER_PORT)));
 			registry.add("spring.r2dbc.username", sqlServer::getUsername);
