@@ -1,6 +1,6 @@
 # spring-reactive-xml-json-sql-server
 
-A Spring Boot demonstration of a reactive REST API for SQL Server **`XML`** and native SQL Server 2025 **`JSON`** columns using the [mssqllib](http://www.mssqllib.org) R2DBC driver (`1.0.9`).
+A Spring Boot demonstration of a reactive REST API for SQL Server **`XML`** and native SQL Server 2025 **`JSON`** columns using the [mssqllib](http://www.mssqllib.org) R2DBC driver (`1.1.0`).
 
 [mssqllib](http://www.mssqllib.org) is a public-domain R2DBC driver for SQL Server. It speaks TDS over JDK NIO sockets and Reactor. Installation, releases, authentication, and the Spring Boot guide are on that site.
 
@@ -185,7 +185,7 @@ curl http://localhost:8080/actuator/metrics/r2dbc.mssql.statement.execute
 - **Column-order draining**: When `SELECT id, title, xml_payload, json_payload` returns two streaming LOB columns in one row, `xml_payload` is drained completely before `row.get("json_payload", Clob.class)` is called.
 - **Explicit types**: Binding with `Parameters.in(MssqlType.XML, ...)` sends native TDS `0xF1` (UTF-16LE PLP). Binding with `Parameters.in(MssqlType.JSON, ...)` sends native TDS `0xF4` (UTF-8 PLP) whenever SQL Server 2025 negotiates `JSONSUPPORT` (`0x0D`) during `LOGIN7`, and automatically falls back to `NVARCHAR(MAX)` on SQL Server 2022 and earlier.
 - **Identity readback**: `Statement.returnGeneratedValues` throws on `r2dbc-mssql`, so `INSERT` uses `OUTPUT INSERTED.id`.
-- **Performance observability**: `R2dbcPerformanceConfiguration` registers `R2dbcPerformanceMonitor` on `TdsLibOptions.PERFORMANCE_LOG_CALLBACK` (`1.0.9`), feeding driver timings (`CONNECTION`, `PRELOGIN`, `TLS_HANDSHAKE`, `LOGIN`, `STATEMENT_REQUEST_BUILD`, `STATEMENT_FIRST_SERVER_RESPONSE`, `STATEMENT_EXECUTE`) into Spring Boot's Micrometer `MeterRegistry` (`/actuator/metrics/r2dbc.mssql.*`, `/actuator/prometheus`) and `/diagnostics/performance`. To graph `r2dbc_mssql_*` locally in Prometheus (`http://localhost:9090`), run `docker run --rm -p 9090:9090 -v "${PWD}\prometheus.yml:/etc/prometheus/prometheus.yml" prom/prometheus`.
+- **Performance observability**: `R2dbcPerformanceConfiguration` registers `R2dbcPerformanceMonitor` on `TdsLibOptions.PERFORMANCE_LOG_CALLBACK` (`1.1.0`), feeding driver activities (`CONNECTION`, `PRELOGIN`, `TLS_HANDSHAKE`, `LOGIN`, `STATEMENT_QUEUED`, `STATEMENT_REQUEST_BUILD`, `STATEMENT_FIRST_SERVER_RESPONSE`, `STATEMENT_EXECUTE`) into Spring Boot's Micrometer `MeterRegistry` (`/actuator/metrics/r2dbc.mssql.*`, `/actuator/prometheus`) and `/diagnostics/performance`. To graph `r2dbc_mssql_*` locally in Prometheus (`http://localhost:9090`), run `docker run --rm -p 9090:9090 -v "${PWD}\prometheus.yml:/etc/prometheus/prometheus.yml" prom/prometheus`.
 - **Classpath**: Keep `io.r2dbc:r2dbc-mssql` off the classpath so only `org.mssqllib.r2dbc.mssql` registers the `mssql` R2DBC driver. `reactor-core` is excluded from `r2dbc-mssql` so Spring Boot's Reactor BOM wins.
 
 More Spring Boot wiring is in the [mssqllib Spring Boot guide](http://www.mssqllib.org/spring.html).
